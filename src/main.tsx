@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { actions, ending, ends, memory, sceneKey, step, scene } from "./engine";
 import {
@@ -18,6 +18,7 @@ import { TerminalScreen } from "./TerminalScreen";
 import { files } from "./records";
 import { secretFiles, secretContents } from "./terminal";
 import "./style.css";
+import "./light.css";
 
 const findAction = (id: string) => actions.find((action) => action.id === id)!;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -56,6 +57,19 @@ function App() {
       }
     }),
     [expanded, setExpanded] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    try { return localStorage.getItem("megapost.theme") === "light" ? "light" : "dark"; }
+    catch { return "dark"; }
+  });
+  useLayoutEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  const pendingScroll = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (pendingScroll.current === null) return;
+    const y = pendingScroll.current;
+    pendingScroll.current = null;
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: y, behavior: "instant" });
+  }, [s]);
   const lock = useRef(false),
     upload = useRef<HTMLInputElement>(null),
     heading = useRef<HTMLHeadingElement>(null);
@@ -92,15 +106,12 @@ function App() {
       const next =
         typeof cmd === "string" ? step(s, cmd) : replay({ ...save, commands });
       const written = await commit(save.rev, commands);
+      if (!stayOnTerminal && !stayOnEve) pendingScroll.current = typeof cmd !== "string" || cmd === "@" ? 0 : window.scrollY;
       setSave(written);
       setState(next);
       setError("");
       setExpanded(false);
       setTab(stayOnTerminal ? "terminal" : "desk");
-      if (!stayOnTerminal && !stayOnEve) requestAnimationFrame(() => {
-        heading.current?.focus({ preventScroll: true });
-        window.scrollTo(0, 0);
-      });
       return true;
     } catch (e) {
       setError(
@@ -202,7 +213,7 @@ function App() {
           <div className="location">
             <b>{allNavigation.find(([key]) => key === tab)?.[2]}</b>
             <span>
-              서울 2080　·　근무 {pad(s.shift)}　
+              서울 2080　·　근무 {pad(s.shift)}　·　
               {scene(s.event)?.time ?? "교대 종료"}
             </span>
           </div>
@@ -214,6 +225,7 @@ function App() {
           {tab === "desk" ? (
             <DispatchDesk
               state={s}
+              theme={theme}
               busy={busy}
               compact={compact}
               heading={heading}
@@ -299,6 +311,16 @@ function App() {
                 </>
               ) : (
                 <>
+                  <h2>화면 테마</h2>
+                  <div className="theme-options" role="group" aria-label="화면 테마">
+                    {(["dark", "light"] as const).map(mode => (
+                      <button key={mode} type="button" aria-pressed={theme === mode} onClick={() => {
+                        setTheme(mode);
+                        try { localStorage.setItem("megapost.theme", mode); } catch { setError("테마 설정 저장 실패"); }
+                      }}>{mode === "dark" ? "다크 모드" : "화이트 모드"}</button>
+                    ))}
+                  </div>
+                  <h2>읽기 설정</h2>
                   <label>
                     <input
                       type="checkbox"
@@ -373,7 +395,7 @@ function App() {
                         if (boot.err) {
                           localStorage.removeItem(storageKey);
                           location.reload();
-                        } else void update([]);
+                        } else void update(empty().commands);
                       }
                     }}
                   >

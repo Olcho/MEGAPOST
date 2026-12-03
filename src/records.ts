@@ -2,6 +2,11 @@ import { memory, type State } from "./engine";
 
 export type TraceSource = "authored" | "self" | "community";
 export const files = [
+  {source:"authored" as const,id:"E19.a",name:"한윤서의 미분류 음성 메시지",body:"배송 완료 버튼을 누르기 전에 내가 직접 확인한 사실을 적어 둬. 화면에서 사라지는 기록도 있으니까."},
+  {source:"authored" as const,id:"E19.c",name:"한윤서의 인계 음성 사본",body:"전임자의 음성과 관리실 출입 기록을 연결했다. 직접 확인한 사실을 별도로 기록하라는 당부가 남았다."},
+  {source:"authored" as const,id:"E19.d",name:"사진 검수 인계 음성 사본",body:"인수 사진 원본과 전임자의 비교표를 연결했다. 기록의 사실과 해석을 구분한다."},
+  {source:"authored" as const,id:"E22.a",name:"반복된 현장 장면 비교표",body:"날짜가 다른 기록에 같은 현관 통과 순서와 반사광이 남았다. 원인은 미확정. 검수 의견과 원본을 함께 보존했다."},
+  {source:"authored" as const,id:"E06.e",name:"진료소와 환승장의 교차 확인 기록",body:"진료소는 미인수를 확인했다. 환승장 담당자는 보관 중인 실물 봉인 C-918과 위치를 촬영했다."},
   {
     source: "authored" as const,
     id: "E10.a",

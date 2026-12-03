@@ -131,7 +131,7 @@ export function TerminalScreen({ state, busy, send, returnToDesk }: {
       </form>
       <div className="terminal-footer">
         <p className="terminal-usage-note">명령어는 직접 입력합니다. <code>help</code>로 문법 확인, ↑ ↓로 이전 명령을 불러올 수 있습니다.</p>
-        {latest?.kind === "ok" && latest.command && !["help", "status", "auth", "cls", "clear"].includes(latest.command.toLowerCase()) &&
+        {latest?.kind === "ok" && latest.command && !["help", "status", "status shift", "auth", "cls", "clear"].includes(latest.command.trim().toLowerCase()) &&
           <button type="button" className="terminal-return" onClick={returnToDesk}>배송관제에서 현재 상태 확인 →</button>}
       </div>
     </section>

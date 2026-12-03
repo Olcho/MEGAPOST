@@ -14,7 +14,7 @@ const stations = [
   },
 ];
 
-export function DispatchMap({ state }: { state: State }) {
+export function DispatchMap({ state, theme }: { state: State; theme: "dark" | "light" }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const route = state.flags.find((flag) =>
     ["north", "river", "ground", "parked"].includes(flag),
@@ -37,6 +37,9 @@ export function DispatchMap({ state }: { state: State }) {
     const element = canvas.current;
     const ctx = element?.getContext("2d");
     if (!ctx) return;
+    const light = theme === "light";
+    const palette: Record<string, string> = {"#0b1720":"#edf4f6","#142630":"#dce6ea","#29424c":"#b4c6cb","#203740":"#ccdce0","#2a4450":"#b4c6cb","#1d343f":"#ccdce0","#224552":"#a9cfdc","#112c39":"#c9e4ec","#658f9c":"#356275","#46726f":"#67918b","#7ce9d5":"#087e70","#4c7c82":"#c2d4d5","#ffbb6b":"#a95613","#82c9fc":"#236d9d","#a6dcff":"#18567f","#8b7ad2":"#7861bb","#9b8ce2":"#7861bb","#122831":"#f7fbfc","#0e1920":"#f7fbfc","#def1f4":"#17333f","#9db0bf":"#526c79"};
+    const ink = (color: string) => light ? palette[color] ?? color : color;
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.clearRect(0, 0, 545, 345);
 
@@ -50,13 +53,13 @@ export function DispatchMap({ state }: { state: State }) {
       ctx.beginPath();
       ctx.moveTo(points[0][0], points[0][1]);
       points.slice(1).forEach(([x, y]) => ctx.lineTo(x, y));
-      ctx.strokeStyle = color;
+      ctx.strokeStyle = ink(color);
       ctx.lineWidth = width;
       ctx.setLineDash(dashed ? [5, 7] : []);
       ctx.stroke();
     }
 
-    ctx.fillStyle = "#0b1720";
+    ctx.fillStyle = ink("#0b1720");
     ctx.fillRect(0, 0, 545, 345);
     for (let x = 14; x < 545; x += 22)
       line(
@@ -116,7 +119,7 @@ export function DispatchMap({ state }: { state: State }) {
     line(river, "#224552", 31);
     line(river, "#112c39", 26);
     ctx.font = "11px system-ui";
-    ctx.fillStyle = "#658f9c";
+    ctx.fillStyle = ink("#658f9c");
     ctx.fillText("한강", 343, 239);
     const base = [
       [102, 211],
@@ -164,7 +167,7 @@ export function DispatchMap({ state }: { state: State }) {
     if (routeEvidence) {
       // Researched option only: do not portray it as the route the drone is already taking.
       line([[102, 211], [162, 229], [222, 197], [257, 119]], "#82c9fc", 3, true);
-      ctx.fillStyle = "#a6dcff";
+      ctx.fillStyle = ink("#a6dcff");
       ctx.font = "700 12px system-ui";
       ctx.fillText("확인된 우회 후보", 116, 245);
     }
@@ -173,7 +176,7 @@ export function DispatchMap({ state }: { state: State }) {
       line([[102, 211], [148, 170], [257, 119], [342, 92], [445, 81]], "#8b7ad2", 1.3, true);
       ctx.beginPath();
       ctx.arc(257, 119, 23, 0, Math.PI * 2);
-      ctx.strokeStyle = "#9b8ce2";
+      ctx.strokeStyle = ink("#9b8ce2");
       ctx.lineWidth = 1.3;
       ctx.setLineDash([3, 6]);
       ctx.stroke();
@@ -182,23 +185,23 @@ export function DispatchMap({ state }: { state: State }) {
     stations.forEach(({ x, y, label, sub, color }) => {
       ctx.beginPath();
       ctx.arc(x, y, 10, 0, Math.PI * 2);
-      ctx.fillStyle = "#122831";
+      ctx.fillStyle = ink("#122831");
       ctx.fill();
-      ctx.strokeStyle = color;
+      ctx.strokeStyle = ink(color);
       ctx.lineWidth = 1;
       ctx.stroke();
-      ctx.fillStyle = color;
+      ctx.fillStyle = ink(color);
       ctx.fillRect(x - 3, y - 3, 6, 6);
-      ctx.fillStyle = "#0e1920";
+      ctx.fillStyle = ink("#0e1920");
       ctx.fillRect(x + 16, y - 20, 96, 38);
       ctx.font = "700 13px system-ui";
-      ctx.fillStyle = "#def1f4";
+      ctx.fillStyle = ink("#def1f4");
       ctx.fillText(label, x + 22, y - 5);
-      ctx.fillStyle = color;
+      ctx.fillStyle = ink(color);
       ctx.font = "11px system-ui";
       ctx.fillText(sub, x + 22, y + 10);
     });
-  }, [route, handoff, beforeIncident, ghostSignal, routeEvidence]);
+  }, [route, handoff, beforeIncident, ghostSignal, routeEvidence, theme]);
 
   return (
     <section className="map-panel" aria-label="서울 서부 배송 경로">
@@ -232,7 +235,7 @@ export function DispatchMap({ state }: { state: State }) {
       {ghostSignal && (
         <div className="ghost-signal" aria-label="미확인 잔류 신호">
           <span className="ghost-signal-icon" aria-hidden="true">◌</span>
-          <div><strong>미확인 잔류 신호</strong><small>이전 근무의 08:12 궤적이 현재 지도에 겹칩니다. 실제 화물의 위치로 확인된 것은 아닙니다.</small></div>
+          <div><strong>미확인 잔류 신호</strong><small>08:12에 기록된 미확인 궤적이 현재 지도에 겹칩니다. 실제 화물의 위치로 확인된 것은 아닙니다.</small></div>
         </div>
       )}
       <div className="map-legend">

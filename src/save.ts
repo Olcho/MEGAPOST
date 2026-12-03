@@ -1,10 +1,10 @@
-import { fresh, step } from "./engine.ts";
+import { fresh, step, storyMarker } from "./engine.ts";
 export const storageKey = "megapost.dispatch.v4";
 export const previousKey = "megapost.dispatch.v3";
 export const priorKey = "megapost.dispatch.v2";
 export const legacyKey = "human-first.casefile.v1";
 export type Save = { version: 4; rev: string; commands: string[] };
-export const empty = (): Save => ({ version: 4, rev: "initial", commands: [] });
+export const empty = (): Save => ({ version: 4, rev: "initial", commands: [storyMarker] });
 export function decode(raw: string): Save {
   const s = JSON.parse(raw);
   if (s?.version === 1)
@@ -20,8 +20,13 @@ export function decode(raw: string): Save {
     s.commands.length > 50000
   )
     throw Error("지원하지 않는 저장 형식입니다.");
-  replay(s);
-  return { version: 4, rev: s.rev, commands: s.commands };
+  // Older saves never enter inserted scenes during historical replay.
+  // Upgrade only at the end of their recorded history; subsequent actions use v8.3.
+  if (!s.commands.every((id: unknown) => typeof id === "string")) throw Error("유효하지 않은 저장 명령입니다.");
+  if (s.commands.filter((id: string) => id === storyMarker).length > 1) throw Error("중복된 이야기 버전 표시입니다.");
+  const commands = s.commands.includes(storyMarker) ? s.commands : [...s.commands, storyMarker];
+  replay({ version: 4, rev: s.rev, commands });
+  return { version: 4, rev: s.rev, commands };
 }
 export function replay(s: Save) {
   return s.commands.reduce((state, id) => step(state, id), fresh());

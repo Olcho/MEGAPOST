@@ -7,7 +7,15 @@ export function EVEPanel({state,busy,send}:{state:State;busy:boolean;send:(comma
   const [expanded,setExpanded]=useState(false);
   const conversation=useRef<HTMLDivElement>(null);
   const history=state.eveChat.filter((line)=>line.shift===state.shift).slice(-16);
-  const prompts = evePrompts(state) ?? (state.event === "E04"
+  const storyPrompts: Record<string, string[]> = {
+    E17:["현재 상황", "네 생각은 어때?", "진료소에 설명할 내용은?"],
+    E18:["현재 상황", "네 생각은 어때?", "배송장비 설명해줘"],
+    E19:["현재 상황", "네 생각은 어때?", "전임자 한윤서는 누구야?"],
+    E22:["현재 상황", "네 생각은 어때?", "이상 신호와 관련 있어?"],
+    E20:["현재 상황", "네 생각은 어때?", "팀장은 뭘 평가해?"],
+    E21:["현재 상황", "네 생각은 어때?", "환승장 담당자는 누구야?"],
+  };
+  const prompts = evePrompts(state) ?? storyPrompts[state.event] ?? (state.event === "E04"
     ? ["상점 일정 다시 잡을 수 있어?", "기사님은 괜찮아?", "네 생각은 어때?"]
     : state.event === "E05"
       ? ["51동 사진이 이상하지?", "터미널에서 뭘 확인하지?", "점심은 뭐야?"]

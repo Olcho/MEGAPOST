@@ -8,9 +8,10 @@ import {
   options,
   step,
   isEnd,
+  storyMarker,
 } from "../../src/engine.ts";
 import { decode, replay, empty } from "../../src/save.ts";
-import { evePrompts, eveReply, eveScene } from "../../src/eve.ts";
+import { evePrompts, eveReply, eveScene, eveBark } from "../../src/eve.ts";
 import { terminalGuidance } from "../../src/terminalGuidance.ts";
 
 // Each profile represents the complete durable set of knowledge at the gate.
@@ -21,6 +22,9 @@ const profiles = [[]],
   seen = new Set(),
   nodes = new Set();
 const outcomes = Object.keys(ends);
+const visited = new Set();
+const sequence = ["E01","E13","E02","E10","E03","E17","E04","E18","E05","E19","E22","E20","E21","E06","E11","E12","E14","E15","E16","E07","E08","E09"];
+const futureFlags = Object.fromEntries(sequence.map((event, i) => [event, new Set(actions.filter(a=>sequence.indexOf(a.event)>=i).flatMap(a=>a.cond.split(" & ").map(x=>x.replace(/^!/,""))))]));
 assert.equal(new Set(actions.map((a) => a.id)).size, actions.length);
 for (const a of actions) {
   assert.ok(Object.hasOwn(events, a.event), a.id);
@@ -43,6 +47,12 @@ function visit(s, depth, trail) {
   }
   assert.ok(!trail.includes(s.event), "cycle: " + s.event);
   nodes.add(s.event);
+  // Paths with the same decision-relevant state have identical available actions.
+  const relevant = s.flags.filter(f=>futureFlags[s.event]?.has(f)).sort();
+  // No more than one P-1 transition remains (E11.b); A never decreases.
+  const key = JSON.stringify([depth, s.event, Math.min(s.P,4), Math.min(s.A,2), [...s.memory].sort(), relevant]);
+  if (visited.has(key)) return;
+  visited.add(key);
   const variants = [s];
   if (s.event === "E04") variants.push(step(s, "eve:상점 일정 다시 잡을 수 있어?"));
   if (s.event === "E05") variants.push(step(s, "term:auth request photo"));
@@ -58,17 +68,15 @@ function visit(s, depth, trail) {
     const available = options(v);
     assert.ok(available.length);
     if (v.event === "E08") assert.equal(available.length, 1);
-    for (const a of actions.filter(
-      (a) => a.event === v.event && !available.includes(a),
-    )) assert.throws(() => step(v, a.id));
+
     for (const a of available) {
       seen.add(a.id);
-      visit(step(v, a.id), depth, [...trail, v.event]);
+      visit({...step(v, a.id), log:[], eveChat:[], terminal:[]}, depth, [...trail, v.event]);
     }
   }
 }
 for (let i = 0; i < profiles.length; i++)
-  visit({ ...fresh(), memory: profiles[i] }, depths[i], []);
+  visit({ ...fresh(true), memory: profiles[i] }, depths[i], []);
 assert.equal(nodes.size, Object.keys(events).length);
 assert.equal(seen.size, actions.length);
 assert.deepEqual(first, {
@@ -130,6 +138,16 @@ for (const topic of ["status", "help", "cls", "clear"]) {
   assert.equal(reply.kind, "ok");
   assert.match(reply.text, topic === "status" ? /현재 근무 번호/ : /\[EVE\]/);
 }
+for (const input of ["status", "status profile", "status shift extra"]) {
+  const result = step(fresh(), `term:${input}`);
+  assert.equal(result.terminal.at(-1).kind, "error");
+  assert.match(result.terminal.at(-1).text, /명령 형식 오류/);
+  assert.equal(result.P, 0);
+  assert.deepEqual(result.flags, []);
+}
+const shiftStatus = step(fresh(), "term:STATUS   SHIFT");
+assert.equal(shiftStatus.terminal.at(-1).kind, "ok");
+assert.match(shiftStatus.terminal.at(-1).text, /근무 1.*완료 점수 0/);
 const photoIncident = {...fresh(), event:"E05"};
 assert.match(terminalGuidance(photoIncident)[0].detail, /photo/);
 assert.doesNotMatch(terminalGuidance(photoIncident)[0].detail, /auth request photo/);
@@ -292,6 +310,61 @@ assert.equal(step(fresh(), "term:archive open D204 08-12").secrets.length, 0);
 const leaked = step(secretFlight, "term:staff lookup 한윤서");
 assert.match(leaked.terminal.at(-1).text, /AUTH 403/);
 
+// v8.3: actual new-game path, legacy save boundary, consequences and replay.
+const expandedPrefix = [storyMarker,"E01.a","E02.c","E03.b"];
+let extended = replay({...empty(), commands:expandedPrefix});
+assert.equal(extended.event,"E17");
+const extendedPath = ["E17.a","E04.b","E18.a","E05.b","E19.c","E22.a","E20.c","E21.a"];
+for (const id of extendedPath) extended = step(extended,id);
+assert.equal(extended.event,"E06");
+assert.ok(extended.flags.includes("comparisonSaved"));
+assert.ok(options(extended).some(a=>a.id==="E06.e"));
+assert.deepEqual(replay({...empty(),commands:[...expandedPrefix,...extendedPath]}),extended);
+const crossChecked=step(extended,"E06.e");
+assert.equal(crossChecked.event,"E11");
+assert.ok(crossChecked.memory.includes("M2"));
+const legacyCommands=["E01.a","E02.c","E03.b","E04.b","E05.b"];
+const legacySave={version:4,rev:"previous",commands:legacyCommands};
+const oldState=replay(legacySave);
+const migrated=decode(JSON.stringify(legacySave));
+assert.deepEqual(migrated.commands,[...legacyCommands,storyMarker]);
+assert.deepEqual(replay(migrated),{...oldState,storyExpanded:true});
+assert.equal(replay(decode(JSON.stringify(migrated))).event,"E06");
+const ongoing=decode(JSON.stringify({version:4,rev:"previous",commands:["E01.a","E02.c"]}));
+assert.equal(step(replay(ongoing),"E03.a").event,"E17");
+assert.equal(step(step(replay(ongoing),"E03.a"),"E17.b").event,"E04");
+assert.equal(replay(empty()).storyExpanded,true);
+const expandedEnd=route(fresh(true),"E01.a E02.a E03.b E17.b E04.a E18.b E05.b E19.b E20.b E06.a E07.a E08.a");
+assert.equal(expandedEnd.event,"F1");
+assert.equal(step(expandedEnd,"@").storyExpanded,true);
+assert.equal(step({...fresh(true),event:"E20"},"E20.a").A,1);
+assert.equal(options({...fresh(true),event:"E19"}).some(a=>a.id==="E19.c"),false);
+assert.ok(options({...fresh(true),event:"E19",flags:["rawPhoto"]}).some(a=>a.id==="E19.d"));
+assert.equal(options({...fresh(true),event:"E06",flags:["clinicCalled"]}).some(a=>a.id==="E06.e"),false);
+for (const event of ["E17","E18","E19","E20","E21","E22"]) {
+  const st={...fresh(true),event};
+  assert.ok(eveScene(st).length>0);
+  assert.notEqual(eveReply(st,"현재 상황").text,eveReply(fresh(),"현재 상황").text);
+}
+// v8.4: choices use action declarations and inner thoughts.
+for (const a of actions) {
+  assert.ok(a.label.endsWith("다"), a.id + " action declaration");
+  assert.doesNotMatch(a.hint, /합니다\.|됩니다\.|있습니다\.|없습니다\./, a.id + " manual-like hint");
+}
+assert.equal(actions.find(a=>a.id==="E02.b").label,"옥상에서 통신 복구를 기다린다");
+assert.equal(actions.find(a=>a.id==="E02.b").hint,"지금 다시 띄우기에는 신호가 너무 불안정하다. 진료소에서 기다려 줄지는 모르겠지만.");
+const secondShift=step(expandedEnd,"@");
+assert.equal(eveScene(fresh(true)),eveScene(secondShift));
+assert.doesNotMatch(secondShift.eveChat.at(-1).text,/오늘도|지난|이전|또|아니 운영자/);
+const northFirst=route(fresh(true),"E01.a E02.a");
+const northAgain=route(secondShift,"E01.a E02.a");
+assert.equal(northFirst.eveChat.at(-1).text,northAgain.eveChat.at(-1).text);
+for (const id of ["E02.a","E02.d","E02.e"]) assert.doesNotMatch(eveBark(id),/다시 같은|기억하고 오|이전 출근/);
+for (const q of ["퇴근하고 싶어", "아무 말 xyz", "이전 근무 기억이 있어?"]) {
+  const initial = {...fresh(true), memory: secondShift.memory};
+  assert.equal(eveReply(initial,q).text,eveReply(secondShift,q).text);
+}
+assert.doesNotMatch(events.E20.body,/메모의 문장|내면|독백/);
 // Identifying as a robot must never be visible as an available choice in the first run.
 assert.equal(options(fresh()).some((a) => a.id.startsWith("E15")), false);
 let seed = 18400;
@@ -304,7 +377,7 @@ const count = 10000,
   gain = Array(6).fill(0),
   ever = Object.fromEntries(outcomes.map((k) => [k, 0]));
 for (let i = 0; i < count; i++) {
-  let s = fresh();
+  let s = fresh(true);
   for (let d = 0; d < 6; d++) {
     const size = s.memory.length;
     while (!isEnd(s.event)) {

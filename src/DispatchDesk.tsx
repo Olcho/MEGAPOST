@@ -16,6 +16,7 @@ import { terminalGuidance } from "./terminalGuidance";
 
 export function DispatchDesk({
   state,
+  theme,
   busy,
   compact,
   heading,
@@ -25,6 +26,7 @@ export function DispatchDesk({
   sendEve,
 }: {
   state: State;
+  theme: "dark" | "light";
   busy: boolean;
   compact: boolean;
   heading: RefObject<HTMLHeadingElement | null>;
@@ -64,7 +66,7 @@ export function DispatchDesk({
   const currentNotice = state.terminal.filter((line) => line.shift === state.shift && line.kind === "system").at(-1);
   const fleet = [
     {id:"D-204", name:"냉장 드론", status:drone, related:["E02","E03","E06","E10","E11","E12"].includes(state.event), detail: state.event === "E02" || state.event === "E10" ? "현재: 기체 복구 또는 화물 회수 방식을 선택" : ["E06","E11","E12"].includes(state.event) ? "핵심: 도착 기록과 실물 위치를 대조" : "배송 대상: 신촌 진료소 냉장 화물"},
-    {id:"V-118", name:"예비 무인차", status:reserve, related:["E04","E06"].includes(state.event), detail:state.flags.includes("reserveUsed") ? "오전 픽업에 투입. 오후 현장 스캔에 사용 불가" : state.event === "E04" ? "지금 쓰면 기사 휴게는 지키지만 오후엔 사용할 수 없음" : state.event === "E06" ? "가용: 환승장 봉인 확인에 사용할 수 있음" : "영등포 차고지의 대기 차량"},
+    {id:"V-118", name:"예비 무인차", status:reserve, related:["E04","E06"].includes(state.event), detail:state.flags.includes("reserveUsed") ? "오전 픽업에 투입. 오후 현장 스캔에 사용 불가" : state.event === "E04" ? "지금 투입하면 한 건의 픽업을 처리하지만 오후에는 사용할 수 없음" : state.event === "E06" ? "가용: 환승장 봉인 확인에 사용할 수 있음" : "영등포 차고지의 대기 차량"},
     {id:"R-771", name:"단지 배송 로봇", status:robot, related:state.event === "E05", detail:state.event === "E05" ? "확인할 것: 주문 15동, 사진 51동" : current.some((entry) => entry.id === "E05.b") ? "51동 오배송을 확인하고 15동에 재전달" : "해당 사건이 오면 사진과 실제 주소를 대조"},
   ];
   const isFailure = state.event.startsWith("F");
@@ -84,11 +86,17 @@ export function DispatchDesk({
       : state.memory.includes("M4")
         ? "내 이름을 사용한 가짜 배송 지시를 추적하세요."
         : state.shift > 1
-          ? "지난 근무의 기록으로 반복되는 사고를 조사하세요."
+          ? "배송 사고의 원인과 현장 기록을 조사하세요."
           : "배송 사고를 해결하고 다음 교대 평가를 통과하세요.";
   const quickFacts: Record<string, [string, string]> = {
+    E17: ["진료소 인수: 미확인", "업무 연락망: 미확보"],
+    E18: ["공동현관 단말: 교체", "출입 기록: 확인 필요"],
+    E19: ["발신자: 한윤서", "자료 상태: 삭제 예정"],
+    E22: ["비교 대상: 서로 다른 날짜", "원인: 미확정"],
+    E20: ["중간 평가표: 접수", "현장 확인: 별도"],
+    E21: ["환승장 담당자: 연결", "직통 연락: 동의 필요"],
     E02: ["드론: 옥상 비상 착륙", "진료소 마감: 08:40"],
-    E04: ["기사 휴식: 20분 삭제", "예비 무인차: 1대"],
+    E04: ["기사 차량: 냉각 계통 이상 / 정비 대기", "예비 무인차: 1대"],
     E05: ["배달 주소: 15동", "인수 사진: 51동"],
     E06: ["마감 보고 요청", "실물 위치: 불일치"],
     E11: ["실물 화물: C-918", "목적지 기록: 2개"],
@@ -99,11 +107,12 @@ export function DispatchDesk({
     E16: ["관제망: 외부로 인계", "자율적인 기록 제출: 가능"],
   };
   const available = options(state);
+  const contactUnlock = (a: (typeof actions)[number]) => /\b(?:gateConfirmed|rawPhoto|clinicCalled|relayContact)\b/.test(a.cond);
   const terminalUnlock = (a: (typeof actions)[number]) =>
     /\b(?:terminalTrace|photoAuth|identityLead)\b/.test(a.cond);
   const memoryUnlock = (a: (typeof actions)[number]) => /\b(?:M[1-9]|W)\b/.test(a.cond);
-  const baseChoices = available.filter(a => !terminalUnlock(a) && !memoryUnlock(a));
-  const unlockedChoices = available.filter(a => !terminalUnlock(a) && memoryUnlock(a));
+  const baseChoices = available.filter(a => !terminalUnlock(a) && !memoryUnlock(a) && !contactUnlock(a));
+  const unlockedChoices = available.filter(a => !terminalUnlock(a) && (memoryUnlock(a) || contactUnlock(a)));
   const terminalChoices = available.filter(terminalUnlock);
   const choiceButton = (action: (typeof actions)[number]) => (
     <button
@@ -131,7 +140,7 @@ export function DispatchDesk({
       )}
       {unlockedChoices.length > 0 && (
         <div className="unlocked-section">
-          <p className="unlocked-title">이전 근무에서 알아낸 방법</p>
+          <p className="unlocked-title">확보한 기록으로 가능한 대응</p>
           <div className="choices">{unlockedChoices.map(choiceButton)}</div>
         </div>
       )}
@@ -161,8 +170,9 @@ export function DispatchDesk({
                   ? "완료한 이야기는 보존됩니다. 지금부터는 기록에 남은 다른 가능성을 살펴봅니다."
                   : state.shift === 1
                     ? "2080년 서울, MEGAPOST 배송관제팀의 첫 출근입니다. 오늘 사고를 처리하고 다음 교대 평가를 통과하세요."
-                    : "다시 오전 08:00입니다. 지난 근무에서 남긴 사고 기록은 여전히 확인할 수 있습니다."}
+                    : "오전 08:00, 마포 허브의 관제 업무를 시작합니다."}
               </p>
+              {state.shift === 1 && <p className="scene-body">{event.body}</p>}
               <div className="current-time">
                 <span>교대 시작</span>
                 <b>08:00</b>
@@ -261,6 +271,9 @@ export function DispatchDesk({
               ) : (
                 <p className="scene-body">{event.body}</p>
               )}
+              {state.event === "E05" && state.flags.includes("gateConfirmed") && <p className="evidence">관리실 출입대장을 확보했습니다. 로봇의 기록과 실제 현관 통과 기록을 대조할 수 있습니다.</p>}
+              {state.event === "E20" && state.flags.includes("comparisonSaved") && <p className="evidence">전임자의 비교표는 별도 보관했습니다. 회사 평가표와는 독립적인 검수 기록이 남아 있습니다.</p>}
+              {state.event === "E06" && state.flags.includes("clinicCalled") && state.flags.includes("relayContact") && <p className="evidence">진료소와 환승장의 직통 연락처를 확보했습니다. 두 현장에 직접 확인하는 대응이 열렸습니다.</p>}
               {state.event === "E07" && (
                 <p className="evidence">{judgment(state)}</p>
               )}
@@ -274,16 +287,14 @@ export function DispatchDesk({
                 state.memory.includes("M3") &&
                 !state.flags.includes("trace") && (
                   <p className="evidence">
-                    오늘의 비행 좌표가 없습니다. 다음 근무에 D-204를
-                    재출발시키기 전에 이전 사고를 찾아보세요.
+                    오늘의 비행 좌표가 확보되지 않았습니다. 현장 스캔만으로는 어떤 출고 지시가 실제 화물과 연결됐는지 판별하기 어렵습니다.
                   </p>
                 )}
               {state.event === "E12" &&
                 state.memory.includes("M5") &&
                 !state.flags.includes("hold") && (
                   <p className="evidence">
-                    예비 회선 예약이 없습니다. 다음 근무의 로그인 전에 예약해야
-                    실물 배송을 옮길 수 있습니다.
+                    예비 회선 예약이 없습니다. 실제 차량을 분리할 독립 회선이 확보되지 않은 상태입니다.
                   </p>
                 )}
               {state.result && (
@@ -320,7 +331,7 @@ export function DispatchDesk({
           )}
         </section>
         <aside className="operations" aria-label="배송망과 장비 현황">
-          <DispatchMap state={state} />
+          <DispatchMap state={state} theme={theme} />
           <section className="fleet" aria-label="배송 장비 활용 현황">
             <div className="fleet-title"><h2>배송 장비</h2><span>업무 선택에 영향을 주는 자원</span></div>
             {fleet.map(({ id, name, status, related, detail }) => (

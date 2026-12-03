@@ -1,0 +1,10 @@
+# v8.2 — Readability and narrative
+
+- Base: v8.1.2. User reported bare `status` unexpectedly displaying work information, lack of light theme, unclear choice titles/explanations, scroll reset after each choice, and requested more narrative.
+- `status` now returns a missing-target format error. `status shift` reads current shift metrics; `help status` documents the target. Prior saved `term:status` commands replay as harmless error lines rather than changing flags, scores, or outcomes.
+- Added persistent `megapost.theme` preference; no save schema changes. Light palette covers desk, map canvas, EVE, archive, settings, terminal and unlock states. Confidential android diagram intentionally remains dark for contrast.
+- Choice commits restore previous window scrollY in a layout effect. Shorter pages clamp the position to the browser's available scroll range. New shift and import/reset explicitly use 0. No periodic scroll polling.
+- All 45 choice titles and hints rewritten as concrete action plus tradeoff. All 16 existing events receive more context and dialogue. No new event/action/ending branches in this update. Existing compact mode remains in force on repeated scenes.
+- Removed remaining desk messages giving explicit instructions about future shifts; they describe the current lack of evidence/independent communication instead.
+- Tests: `npm test` and `tsc --noEmit` passed. Compared all action fields other than title/hint, event fields other than body, memories and endings with v8.1.2; identical. Isolated Chromium using transpiled React source and in-memory storage/locking substitute passed theme toggling/restoration, status errors/valid query, command input focus, scroll preservation, mobile horizontal overflow check. Production Vite build blocked by missing native Linux Rollup dependency (original node_modules supplied for type checks is Windows-only); actual deployment and full browser scenario suite unverified.
+- GitHub not updated as part of this package; latest previously verified main remains v8.1.2.

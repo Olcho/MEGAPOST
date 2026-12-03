@@ -84,10 +84,12 @@ export function terminalCommand(s: State, raw: string): TerminalReply {
     return error("작업 또는 대상 화물 번호가 빠졌습니다. 교대 전 기록에서 작업과 화물을 확인하세요.");
   if (cmd === "archive open")
     return error("문서 ID와 접근 코드가 필요합니다. 관련 사건의 기록을 확인하세요.");
+  if (cmd.startsWith("status ") && cmd !== "status shift")
+    return error("명령 형식 오류 / 지원하지 않는 조회 대상입니다. help status에서 사용법을 확인하세요.");
   switch (cmd) {
     case "help": {
       const available = [
-        "  status             현재 근무 상태",
+        "  status <대상>      업무 상태 조회 (shift)",
         "  search <대상>      장비나 사고 기록 검색",
         "  auth               현재 접근 권한",
       ];
@@ -99,7 +101,7 @@ export function terminalCommand(s: State, raw: string): TerminalReply {
       return ok(`MEGAPOST 관제 명령\n${available.join("\n")}\n대상 ID는 현재 사건과 수신 기록에서 확인하세요.`);
     }
     case "help status":
-      return ok("status (추가 인수 없음)\n현재 근무 번호, 처리 실적, AI 이관 건수, 보존 기록 수와 접근 권한 상태를 표시합니다. 상태를 변경하지 않습니다.");
+      return ok("status <대상>\n조회 대상: shift (현재 근무).\nstatus shift: 현재 근무 번호, 처리 실적, AI 이관 건수, 보존 기록 수와 접근 권한 상태를 표시합니다. 상태를 변경하지 않습니다.");
     case "help help":
       return ok("help / help <기능>\n명령 목록 또는 개별 기능의 사용법을 표시합니다.\n[EVE] 도움말의 도움말까지요? 신입 교육 자료를 아주 철저히 검수하고 계시는군요.");
     case "help cls":
@@ -124,6 +126,8 @@ export function terminalCommand(s: State, raw: string): TerminalReply {
         ? ok("route <작업> <화물 ID>\n교대 전 외부 회선 예약 기록을 참고하세요.")
         : error("현재 근무 기록에는 해당 작업의 사용법이 없습니다.");
     case "status":
+      return error("명령 형식 오류 / 조회 대상이 필요합니다. help status에서 사용법을 확인하세요.");
+    case "status shift":
       return ok(`근무 ${s.shift} | 현재 사건 ${s.event} | 완료 점수 ${s.P} | AI 이관 ${s.A}\n보존 기록 ${s.memory.length}건 | 회수한 비공개 기록 ${s.secrets.length}건\n비행기록 ${has(s, "flightAuth") ? "허용" : "미허용"} | 원본 사진 ${has(s, "photoAuth") ? "허용" : "미허용"}`);
     case "auth": {
       const parts: string[] = [];
@@ -136,7 +140,7 @@ export function terminalCommand(s: State, raw: string): TerminalReply {
     }
     case "search d-204":
       return knows(s, "M1")
-        ? ok("D-204 / 08:12 장애 흔적. 이전 근무의 블랙박스가 발견됐습니다. 오늘의 비행기록은 별도 권한이 필요합니다.", "lookedUpD204")
+        ? ok("D-204 / 08:12 장애 흔적. 보관된 사고 블랙박스가 발견됐습니다. 오늘의 비행기록은 별도 권한이 필요합니다.", "lookedUpD204")
         : error("현재 근무의 사고 보고만 있습니다. 이전 교대의 장애 기록이 있어야 비교할 수 있습니다.");
     case "search c-918":
       return knows(s, "M2")
@@ -195,6 +199,7 @@ export const incomingAfter: Record<string, string> = {
   "E05.d": "[R-771 원본 복사] 인수 사진을 감사 자료 보관함(/archive)에 보존했습니다.\n사진에 찍힌 건물: 51동 / 주문서 주소: 15동\n문서 ID: R771\n추가 조사: 보관함에서 사진 원본을 열어 서로 다른 날짜의 촬영 기록을 대조할 수 있습니다.\n보관 서버의 접근 코드 규칙: 사진에 찍힌 동 번호-주문서의 동 번호 (하이픈으로 연결).",
   "E06.b": "[현장 수신] 봉인 번호 C-918. 이 번호로 화물 기록을 조회하고, 서버의 완료 시각과 현장 위치를 비교하세요.",
   "E06.c": "[차량 수신] 환승장 봉인 C-918 확인. 화물 번호로 서버 기록을 조회해 완료 처리된 위치와 비교하세요.",
+  "E06.e": "[교차 확인] 진료소 미인수 확인. 환승장 실물 봉인 C-918 및 보관 위치를 수신했습니다.",
   "E06.d": "[기사 수신] 봉인 C-918 확인. 서버에서 이 화물 번호의 배송 기록을 조회해 보세요.",
   "E11.a": "[인계] 동일 화물에 출고 지시가 두 개 있습니다.",
   "E12.a": "[진료소 인수증] 발신 계정 MP-S17. 정식 관제 계정과 다릅니다.",

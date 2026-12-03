@@ -6,7 +6,7 @@ export function debrief(s: State): Debrief | null {
   const action = (id: string) => actions.find((a) => a.id === id)?.label ?? id;
   switch (s.event) {
     case "F1": {
-      const automated = s.log.filter((l) => l.shift === s.shift && ["E02.a", "E04.a", "E05.a"].includes(l.id)).map((l) => action(l.id));
+      const automated = s.log.filter((l) => l.shift === s.shift && ["E02.a", "E04.a", "E05.a", "E20.a"].includes(l.id)).map((l) => action(l.id));
       return {
         title: "업무를 너무 많이 자동화했습니다",
         trigger: `직접 검토 없이 AI에 넘긴 결정 ${s.A}건이 관제 규칙으로 등록됐습니다.${automated.length ? ` 이번 근무: ${automated.join(", ")}` : ""}`,
@@ -19,7 +19,7 @@ export function debrief(s: State): Debrief | null {
         title: "업무 마감이 부족했습니다",
         trigger: `이번 근무의 완료 점수는 ${s.P}입니다. 다음 교대 기준인 3에 미달했습니다. 사고를 막는 행동도 마감으로 인정되지 않을 수 있습니다.`,
         next: "모든 일을 AI에 맡기지 않으면서, 어떤 업무를 제시간에 끝낼 수 있는지 다시 조합해 보세요.",
-        query: "status",
+        query: "status shift",
       };
     case "F3":
       return {
@@ -44,7 +44,7 @@ export function debrief(s: State): Debrief | null {
     case "K4":
       return { title: "반복 관제 종료", trigger: "실제 배송을 유지하면서 회사의 재현 관제를 중단했습니다.", next: "진엔딩을 달성했습니다. 다만 회사가 운영자 등록부를 왜 숨겼는지는 별도의 조사 대상일 수 있습니다.", query: "search MP-S17" };
     case "K5":
-      return { title: "숨겨진 기록을 회사 밖에 남겼습니다", trigger: "자신의 정체와 회사의 실험 목적을 확인하고 독립된 감사 기록을 제출했습니다.", next: "히든엔딩을 달성했습니다. 다른 선택의 결과는 기록 보관함과 결과 도감에서 확인할 수 있습니다.", query: "status" };
+      return { title: "숨겨진 기록을 회사 밖에 남겼습니다", trigger: "자신의 정체와 회사의 실험 목적을 확인하고 독립된 감사 기록을 제출했습니다.", next: "히든엔딩을 달성했습니다. 다른 선택의 결과는 기록 보관함과 결과 도감에서 확인할 수 있습니다.", query: "status shift" };
     default: return null;
   }
 }

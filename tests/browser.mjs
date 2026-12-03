@@ -18,9 +18,13 @@ try {
   await page.goto(process.env.HF_URL || "http://127.0.0.1:5173");
   if (process.env.HF_CAPTURE)
     await page.screenshot({ path: process.env.HF_CAPTURE });
-  async function route(ids) {
-    for (const id of ids.split(" "))
-      await page.locator('[data-action="' + id + '"]').click();
+  // Choose neutral new-story actions when re-running an old regression route.
+  async function route(ids, target = page) {
+    for (const id of ids.split(" ")) {
+      await target.locator(`[data-action="${id}"]`).click();
+      const inserted = {E03:["E17.b"],E04:["E18.b"],E05:["E19.b","E20.b"]}[id.split(".")[0]] ?? [];
+      for (const extra of inserted) await target.locator(`[data-action="${extra}"]`).click();
+    }
   }
   const outcome = async (name) => {
     await page.getByRole("heading", { name, exact: true }).waitFor();
@@ -35,6 +39,15 @@ try {
       JSON.parse(localStorage.getItem("megapost.dispatch.v4")),
     );
   const navHeight = async () => page.locator("nav").evaluate((el) => Math.round(el.getBoundingClientRect().height));
+  await page.getByRole("button", {name:"설정", exact:true}).click();
+  await page.getByRole("button", {name:"화이트 모드", exact:true}).click();
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+  await page.reload();
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+  await page.getByRole("button", {name:"설정", exact:true}).click();
+  await page.getByRole("button", {name:"다크 모드", exact:true}).click();
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+  await page.getByRole("button", {name:"배송 관제", exact:true}).click();
   const initialNavHeight = await navHeight();
   await page.getByRole("button", { name: "터미널", exact: true }).click();
   assert.ok(Math.abs(await navHeight() - initialNavHeight) <= 2, "Sidebar height must not depend on tab content");
@@ -56,9 +69,14 @@ try {
     return field === document.activeElement && field.value === "" && !field.disabled;
   });
   await focused();
+  await page.getByText("명령 형식 오류 / 조회 대상이 필요합니다.", {exact:false}).waitFor();
+  await page.keyboard.type("status shift");
+  await page.keyboard.press("Enter");
+  await page.getByText("근무 1 | 현재 사건 E02", {exact:false}).waitFor();
+  await focused();
   await page.keyboard.type("help status");
   await page.keyboard.press("Enter");
-  await page.getByText("status (추가 인수 없음)", {exact:false}).waitFor();
+  await page.getByText("status <대상>", {exact:false}).waitFor();
   await focused();
   await page.keyboard.type("nonsense");
   await page.keyboard.press("Enter");
@@ -78,7 +96,14 @@ try {
   await focused();
 
   await page.getByRole("button", { name: /배송관제로 돌아가기/ }).click();
-  await route("E02.a E03.b E04.a E05.b E06.a E07.a E08.a");
+  const firstChoice = page.locator('[data-action="E02.a"]');
+  await firstChoice.scrollIntoViewIfNeeded();
+  const scrollBefore = await page.evaluate(() => window.scrollY);
+  await firstChoice.click();
+  await page.locator('[data-action="E03.b"]').waitFor();
+  const scrollAfter = await page.evaluate(() => ({ y: window.scrollY, max: Math.max(0, document.documentElement.scrollHeight - innerHeight) }));
+  assert.ok(Math.abs(scrollAfter.y - Math.min(scrollBefore, scrollAfter.max)) <= 4, "Choice should preserve scroll position when possible");
+  await route("E03.b E04.a E05.b E06.a E07.a E08.a");
   await outcome("관제석 자동 전환");
   await page.getByText("업무를 너무 많이 자동화했습니다").waitFor();
   await page.getByRole("button", { name: "터미널", exact: true }).click();
@@ -201,16 +226,12 @@ try {
   const separate = await browser.newContext();
   const other = await separate.newPage();
   await other.goto(process.env.HF_URL || "http://127.0.0.1:5173");
-  for (const id of "E01.a E02.a E03.a E04.c E05.b E06.b E11.b E07.a E08.c E09.a".split(
-    " ",
-  ))
-    await other.locator('[data-action="' + id + '"]').click();
+  await route("E01.a E02.a E03.a E04.c E05.b E06.b E11.b E07.a E08.c E09.a", other);
   await other
     .getByRole("heading", { name: "다음 교대 근무", exact: true })
     .waitFor();
   await other.getByRole("button", { name: "다시 출근", exact: true }).click();
-  for (const id of "E01.a E02.e E03.a E04.b E05.b E06.c E11.c".split(" "))
-    await other.locator('[data-action="' + id + '"]').click();
+  await route("E01.a E02.e E03.a E04.b E05.b E06.c E11.c", other);
   assert.equal(await other.locator('[data-action="E12.b"]').count(), 0);
   await other.locator('[data-action="E12.a"]').click();
   await other
@@ -221,14 +242,14 @@ try {
   const interactiveContext = await browser.newContext();
   const interactive = await interactiveContext.newPage();
   await interactive.goto(process.env.HF_URL || "http://127.0.0.1:5173");
-  for (const id of "E01.a E02.c E03.a".split(" "))
-    await interactive.locator(`[data-action="${id}"]`).click();
-  await interactive.getByRole("heading",{name:"기사의 휴식이 사라졌습니다"}).waitFor();
+  await route("E01.a E02.c E03.a", interactive);
+  await interactive.getByRole("heading",{name:"박지수의 차량이 멈췄다"}).waitFor();
   assert.equal(await interactive.locator('[data-action="E04.d"]').count(),0);
   await interactive.locator("#eve-input").fill("상점 일정 다시 잡을 수 있어?");
   await interactive.getByRole("button",{name:"EVE 메시지 전송"}).click();
   await interactive.locator('[data-action="E04.d"]').waitFor();
   await interactive.locator('[data-action="E04.d"]').click();
+  await interactive.locator('[data-action="E18.b"]').click();
   await interactive.getByRole("button",{name:"터미널",exact:true}).click();
   await interactive.locator("#terminal-command").fill("auth request photo");
   await interactive.getByRole("button",{name:"실행",exact:true}).click();
@@ -238,6 +259,9 @@ try {
   assert.equal(await interactive.locator('[data-action="E05.d"] .terminal-unlock-tag').count(), 1);
   await interactive.locator('[data-action="E05.d"]').click();
   await interactive.getByText("[R-771 원본 복사]",{exact:false}).waitFor();
+  await interactive.locator('[data-action="E19.d"]').click();
+  await interactive.locator('[data-action="E22.a"]').click();
+  await interactive.locator('[data-action="E20.b"]').click();
   await interactive.locator('[data-action="E06.d"]').waitFor();
   await interactive.locator('[data-action="E06.d"]').click();
   await interactive.getByRole("button",{name:"터미널",exact:true}).click();

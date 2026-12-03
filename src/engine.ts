@@ -4,9 +4,10 @@ import content from "./content.json" with { type: "json" };
 export const { events, actions, memories, ends } = content;
 export type Action = (typeof actions)[number];
 export type State = ReturnType<typeof fresh>;
-export function fresh() {
+export function fresh(storyExpanded = false) {
   return {
     event: "E01",
+    storyExpanded,
     shift: 1,
     P: 0,
     A: 0,
@@ -65,18 +66,22 @@ export function allowed(s: State, a: Action) {
 export function options(s: State) {
   return actions.filter((a) => allowed(s, a));
 }
+// Marker is persisted in the command stream; legacy saves replay exactly up to it.
+export const storyMarker = "story:v83";
+const storyTransitions: Record<string, string> = { E03: "E17", E04: "E18", E05: "E19" };
 export function step(s: State, id: string): State {
+  if (id === storyMarker) return { ...s, storyExpanded: true };
   if (id === "@") {
     if (!isEnd(s.event)) throw Error("현재 근무가 진행 중입니다.");
     return {
-      ...fresh(),
+      ...fresh(s.storyExpanded),
       shift: s.shift + 1,
       memory: s.memory,
       log: s.log,
       endings: s.endings,
       secrets: s.secrets,
       archiveKnown: archiveEntries(s).map(file => file.id),
-      eveChat: [...s.eveChat.slice(-36), {role:"eve" as const, shift:s.shift+1, event:"E01", text:"새 교대가 열렸습니다. 오늘도 사원님, 아니 운영자님이라고 부르면 되나요?"}],
+      eveChat: [...s.eveChat.slice(-36), {role:"eve" as const, shift:s.shift+1, event:"E01", text:"관제 채널이 연결됐습니다. 현재 배정된 업무를 확인하세요."}],
       terminal: [], // 회차 간 로그 출력은 초기화. 재현용 명령열과 영구 증거는 별도로 보존.
     };
   }
@@ -108,15 +113,16 @@ export function step(s: State, id: string): State {
   const a = actions.find((row) => row.id === id);
   if (!a || !allowed(s, a))
     throw Error("이 근무에서 실행할 수 없는 선택입니다.");
+  const destination = s.storyExpanded ? storyTransitions[a.event] ?? a.to : a.to;
   const n = {
     ...s,
-    event: a.to,
+    event: destination,
     memory: [...s.memory],
     flags: [...s.flags],
     gained: [] as string[],
     result: a.result,
     terminal: incomingAfter[id] ? [...s.terminal, {kind: "system" as const, text: incomingAfter[id], shift: s.shift}].slice(-120) : s.terminal,
-    eveChat: eveBark(id) ? [...s.eveChat, {role:"eve" as const, shift:s.shift, event:a.to, text:eveBark(id)!}].slice(-48) : s.eveChat,
+    eveChat: eveBark(id) ? [...s.eveChat, {role:"eve" as const, shift:s.shift, event:destination, text:eveBark(id)!}].slice(-48) : s.eveChat,
     log: [
       ...s.log,
       { source: "self" as const, shift: s.shift, id, scene: sceneKey(s) },
