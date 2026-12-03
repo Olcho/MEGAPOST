@@ -1,0 +1,65 @@
+/* v8.2 - light theme: shared semantic surfaces, high contrast text and status colors. */
+.theme-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.theme-options button[aria-pressed="true"] { border: 2px solid var(--accent); font-weight: 750; }
+.ticket .scene-body { white-space: pre-line; line-height: 1.75; }
+:root[data-theme="light"] { color-scheme: light; color: #182e38; background: #f0f4f6; --panel: #fff; --edge: #c7d5db; --accent: #096e61; --muted: #4b6572; --warning: #98501a; }
+[data-theme="light"] body { background: radial-gradient(ellipse at 90% 0,#e8f0fc,transparent 60%),#f0f4f6; }
+[data-theme="light"] :is(.topbar,nav) { background: #f8fbfc; }
+[data-theme="light"] nav button:is(:hover,[aria-current]) { color: var(--accent); background: #e0f1ed; border-color: #a4c5bd; }
+[data-theme="light"] .ticket.welcome { background: radial-gradient(ellipse at top right,#e1f0f0,transparent 70%), var(--panel); }
+[data-theme="light"] .ticket.anomaly { border-color: #b9acd9; box-shadow: none; }
+[data-theme="light"] .ticket.anomaly .kicker { color: #65439b; }
+[data-theme="light"] :is(.ticket p,.panel p,.ticket .scene-body,.hint,.map-explainer,.fleet .asset p,.terminal-heading p,.terminal-no-task,.terminal-empty,.terminal-usage-note,.terminal-task-list small,.terminal-investigation-note small,.terminal-focus p,.terminal-discovery p,.map-route-discovery small,.route-unlock-banner span,.eve-no-messages,.eve-chat-msg span,.eve-companion-head h2 span,.terminal-form label,.terminal-suggestions span,.terminal-disclaimer,.goal small,.manifest dt,.map-readout small,.fleet-title>span,.nav-caption) { color: #4b6572; }
+[data-theme="light"] :is(.ticket .lead,.goal strong,.debrief p b,summary,.desk-notification strong,.terminal-mission-heading strong,.terminal-focus strong,.terminal-context strong,.terminal-discovery strong,.eve-companion-head h2,.eve-chat-msg p,.eve-scene-line p,.chapter-label,.quick-facts>span,.terminal-task-list button) { color: #182e38; }
+[data-theme="light"] :is(.goal,.chapter-label,.quick-facts>span,.eve,.dispatch,.discovery,.evidence,.panel article,.desk-notification,.map-readout>div,.terminal-context,.terminal-mission,.terminal-task-list .terminal-investigation-note) { background: #f0f6f8; border-color: #b8cdd4; }
+[data-theme="light"] :is(.chapter-label span,.desk-investigation>span,.desk-investigation-title,.desk-notification small,.unlocked-title,.terminal-unlocked-title,.terminal-unlock-tag,.terminal-discovery-label,.terminal-mission-heading span,.terminal-context-label,.terminal-investigation-note .investigation-tag,.eve-scene-line b,.eve-companion-head small,.recent-result b,.terminal-usage-note code,.terminal-task-list code,.route-unlock-banner strong) { color: #096e61 !important; }
+[data-theme="light"] :is(.choice,.minor,.panel button) { background: #f4f8fa; border-color: #b6cbd3; color: #18323e; }
+[data-theme="light"] :is(.choice,.minor,.panel button):hover { background: #e6f2f3; border-color: #459b8c; }
+[data-theme="light"] :is(.primary,.terminal-input-row button,.terminal-discovery button,.eve-send button) { background: #096e61; color: #fff; border-color: #096e61; }
+[data-theme="light"] :is(.primary,.terminal-discovery button,.eve-send button):hover { background: #07594f; }
+[data-theme="light"] .primary .hint { color: #e0f7f1; }
+[data-theme="light"] :is(.unlocked-section,.terminal-unlocked-section) { border-color: #78a99f; }
+[data-theme="light"] :is(.unlocked-section .choice,.choices .terminal-unlocked-choice,.desk-investigation,.recent-result,.terminal-discovery,.route-unlock-banner) { background: #e8f6f0; border-color: #79b5a7; }
+[data-theme="light"] .choices .terminal-unlocked-choice { border-left-color: #148778; }
+[data-theme="light"] :is(.desk-investigation p,.desk-investigation button,.terminal-back,.terminal-return,.terminal-task-list button,.debrief-command button) { color: #14574f; }
+[data-theme="light"] :is(.desk-investigation button,.terminal-back,.terminal-return,.terminal-task-list button,.debrief-command button,.library-tabs button[aria-pressed="true"]) { background: #dcefe9; border-color: #8ebcb0; color: #14574f; }
+[data-theme="light"] .desk-investigation button code { color: #096e61; }
+[data-theme="light"] .asset.relevant { background: linear-gradient(90deg,#e4f4ef,transparent); border-left-color: #15917f; }
+[data-theme="light"] :is(.asset-main>span,.asset>span) { background: #e4f4ef; color: #146355; border-color: #a6c8be; }
+[data-theme="light"] :is(.asset-main>span.offline,.asset>.offline,.map-readout .map-conflict,.alert) { background: #fff1e6; color: #98501a; border-color: #d9ae8c; }
+[data-theme="light"] .map-canvas-wrap { background: #edf4f6; }
+[data-theme="light"] .map-route-discovery { background: #e7f2fb; border-color: #92b8d1; }
+[data-theme="light"] .map-route-discovery strong { color: #215a82; }
+[data-theme="light"] .ghost-signal { background: #f2eefb; border-color: #b6a5db; }
+[data-theme="light"] :is(.ghost-signal strong,.ghost-signal-icon) { color: #65439b; }
+[data-theme="light"] .ghost-signal small { color: #65567f; }
+[data-theme="light"] .ghost-pulse { border-color: #7658bb; }
+[data-theme="light"] :is(.terminal-panel,.eve-companion) { background: #fff; border-color: #b8cdd4; }
+[data-theme="light"] :is(.terminal-heading,.eve-companion-head) { background: #edf5f6; border-color: #c7d5db; }
+[data-theme="light"] .terminal-hint { background: #edf4f6; color: #344e5d; }
+[data-theme="light"] .terminal-output { background: #f4f7f9; color: #233d4a; scrollbar-color: #b5c6ce #f4f7f9; }
+[data-theme="light"] .terminal-line { border-color: #bcced4; }
+[data-theme="light"] .terminal-line.error { color: #934914; border-color: #c88657; }
+[data-theme="light"] .terminal-line.ok { border-color: #4ca692; }
+[data-theme="light"] .terminal-line.system { color: #526d79; }
+[data-theme="light"] :is(.terminal-input-row,.eve-send input) { background: #fff; border-color: #9eb7c2; color: #182e38; }
+[data-theme="light"] .terminal-input-row input { color: #182e38; }
+[data-theme="light"] :is(.terminal-form,.eve-prompts,.eve-scene-line) { border-color: #c7d5db; }
+[data-theme="light"] :is(.terminal-suggestions button,.eve-prompts button,.eve-collapse) { background: #f0f6f8; color: #275160; border-color: #b5cbd3; }
+[data-theme="light"] :is(.terminal-suggestions button,.eve-prompts button):hover { background: #e0efec; }
+[data-theme="light"] .investigation-progress-step { background: #f3f6f8; color: #536c78; border-color: #b8cdd4; }
+[data-theme="light"] .investigation-progress-step.active { background: #e0f1ed; color: #155e54; border-color: #68a99b; }
+[data-theme="light"] .investigation-progress-step.complete { color: #096e61; }
+[data-theme="light"] .investigation-progress-step.complete span { background: #ccece1; }
+[data-theme="light"] .eve-avatar { background: #e0f1ed; border-color: #78b7a9; color: #096e61; box-shadow: none; }
+[data-theme="light"] .eve-conversation { scrollbar-color: #b5c6ce #f0f6f8; }
+[data-theme="light"] .eve-chat-msg { background: #edf3f6; }
+[data-theme="light"] .eve-chat-msg.operator { background: #dcefe6; }
+[data-theme="light"] .debrief { background: #fff7ed; border-color: #dfc7ac; }
+[data-theme="light"] .debrief-command { background: #f3f6f8; }
+[data-theme="light"] .debrief-command>span { color: #344e5d; }
+/* The confidential technical illustration keeps a dark diagnostic screen by design. */
+[data-theme="light"] .reveal-card { color: #edf5f8; }
+[data-theme="light"] .desk-notification span { color: #4b6572; }
+[data-theme="light"] :is(.goal,.chapter-label) { border-left-color: var(--accent); }
+[data-theme="light"] .terminal-task-list button:hover { background: #d6eae5; border-color: #68a99b; }
